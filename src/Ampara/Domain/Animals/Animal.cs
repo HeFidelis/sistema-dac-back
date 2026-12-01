@@ -71,6 +71,15 @@ public class Animal : Entity
         Status = AnimalStatusEnum.Adopted;
     }
 
+    // Called when the NGO undoes an approval by mistake: the animal goes back to the catalog.
+    public void RestoreAvailability()
+    {
+        if (Status != AnimalStatusEnum.Adopted)
+            throw new DomainException("Este animal não está marcado como adotado.");
+
+        Status = AnimalStatusEnum.Available;
+    }
+
     private void Apply(AnimalProfile profile, DateTimeOffset now)
     {
         if (profile.ApproximateAgeMonths is < 0 or > MaxAgeMonths)

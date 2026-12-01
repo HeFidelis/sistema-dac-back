@@ -130,6 +130,34 @@ public class AdoptionServiceTests
     }
 
     [Fact]
+    public async Task UndoApprovalAsync_PutsRequestBackInAnalysisAndSaves()
+    {
+        var request = Existing();
+        request.Approve(Now);
+
+        var response = await _service.UndoApprovalAsync(request.Id);
+
+        Assert.Equal(AdoptionStatusEnum.Pending, response.Status);
+        Assert.True(_animal.IsAvailable);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UndoApprovalAsync_OfPendingRequest_ThrowsWithoutSaving()
+    {
+        var request = Existing();
+
+        await Assert.ThrowsAsync<DomainException>(() => _service.UndoApprovalAsync(request.Id));
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UndoApprovalAsync_ForMissingRequest_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.UndoApprovalAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task ApproveAsync_ForMissingRequest_ThrowsNotFound()
     {
         await Assert.ThrowsAsync<NotFoundException>(() => _service.ApproveAsync(Guid.NewGuid()));

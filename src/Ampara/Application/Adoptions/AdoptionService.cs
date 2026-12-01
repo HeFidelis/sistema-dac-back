@@ -117,6 +117,14 @@ public class AdoptionService(
         return AdoptionResponse.From(adoption);
     }
 
+    public async Task<AdoptionResponse> UndoApprovalAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var adoption = await FindAsync(id, cancellationToken);
+        adoption.UndoApproval();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return AdoptionResponse.From(adoption);
+    }
+
     private async Task<AdoptionRequest> FindAsync(Guid id, CancellationToken cancellationToken) =>
         await requests.GetByIdAsync(id, cancellationToken) ?? throw new NotFoundException("Solicitação não encontrada.");
 }

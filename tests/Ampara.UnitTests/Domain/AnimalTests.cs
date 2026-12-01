@@ -93,4 +93,24 @@ public class AnimalTests
 
         Assert.Throws<DomainException>(animal.MarkAsAdopted);
     }
+
+    [Fact]
+    public void RestoreAvailability_WhenAdopted_SetsAvailable()
+    {
+        var animal = NewAnimal();
+        animal.MarkAsAdopted();
+
+        animal.RestoreAvailability();
+
+        Assert.True(animal.IsAvailable);
+    }
+
+    [Fact]
+    public void RestoreAvailability_WhenNotAdopted_Throws()
+    {
+        var animal = NewAnimal(AnimalStatusEnum.InTreatment);
+
+        Assert.Throws<DomainException>(animal.RestoreAvailability);
+        Assert.Equal(AnimalStatusEnum.InTreatment, animal.Status);
+    }
 }

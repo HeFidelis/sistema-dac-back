@@ -69,6 +69,17 @@ public class AdoptionRequest : Entity
         DecidedAt = now;
     }
 
+    // Undoes an approval: the request goes back to analysis and the animal back to the catalog.
+    public void UndoApproval()
+    {
+        if (Status != AdoptionStatusEnum.Approved)
+            throw new DomainException("Somente uma adoção aprovada pode ser desfeita.");
+
+        Animal.RestoreAvailability();
+        Status = AdoptionStatusEnum.Pending;
+        DecidedAt = null;
+    }
+
     private void EnsurePending()
     {
         if (Status != AdoptionStatusEnum.Pending)

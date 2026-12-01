@@ -40,4 +40,10 @@ public class AdoptionsController(AdoptionService adoptions) : ControllerBase
     [Authorize(Roles = Roles.Staff)]
     public Task<AdoptionResponse> Reject(Guid id, RejectAdoptionRequest request, CancellationToken cancellationToken) =>
         adoptions.RejectAsync(id, request, cancellationToken);
+
+    // Puts an approved request back in analysis and the animal back in the catalog.
+    [HttpPost("{id:guid}/undo-approval")]
+    [Authorize(Roles = Roles.Staff)]
+    public Task<AdoptionResponse> UndoApproval(Guid id, CancellationToken cancellationToken) =>
+        adoptions.UndoApprovalAsync(id, cancellationToken);
 }
