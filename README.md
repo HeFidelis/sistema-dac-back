@@ -22,14 +22,24 @@ dotnet run --project src/Ampara --launch-profile http
 
 Em desenvolvimento, a API cria o banco, aplica as migrations do EF Core e insere dados de demonstração ao iniciar. As migrations ficam com quem cuida do banco, em `src/Ampara/Infrastructure/Persistence/Migrations/`: sem elas, a API sobe, mas sem tabelas. O Swagger fica em http://localhost:5154/swagger (botão *Authorize* para colar o token).
 
-### Usuários de demonstração
+### Dados de demonstração
 
-Senha dos dois: `Ampara@2026` (só no ambiente de desenvolvimento, em `appsettings.Development.json`).
+Com o banco vazio, o seed (`Infrastructure/Persistence/DemoData.cs`) cria a equipe da ONG, 8 adotantes, 22 animais com foto (12 disponíveis, 3 em tratamento e 7 adotados) e 18 pedidos (7 aprovados, 4 recusados com motivo e 7 em análise), espalhados pelos últimos 6 meses para o painel ter dados em todos eles. As fotos ficam em `src/Ampara/uploads/animals/` com o nome do animal (`luna.jpg`, `pacoca.jpg`…), fora do Git; animal sem o arquivo fica sem foto.
+
+O seed só roda quando a tabela `Users` está vazia. Para recriar os dados num banco que já existe, esvazie as tabelas e suba a API de novo:
+
+```sql
+TRUNCATE "AdoptionRequests", "Animals", "Users";
+```
+
+Senha de todos: `Ampara@2026` (só no ambiente de desenvolvimento, em `appsettings.Development.json`).
 
 | E-mail | Papel |
 |---|---|
 | `admin@ampara.local` | SuperAdmin (responsável pela ONG) |
-| `adotante@ampara.local` | Adopter |
+| `rafael.lima@ampara.local` · `juliana.rocha@ampara.local` | Admin (equipe da ONG) |
+| `adotante@ampara.local` | Adopter, com uma adoção aprovada e um pedido em análise |
+| `bruno.alves@ampara.local`, `carla.mendes@ampara.local` e outros 5 | Adopter |
 
 ### Papéis
 
@@ -91,6 +101,7 @@ As senhas são guardadas com hash PBKDF2, e os enums como texto para facilitar a
 
 ```
 Pending ──(ONG aprova)──► Approved   → o animal passa para Adopted e sai do catálogo
+   │                         └──(ONG desfaz)──► Pending   → o animal volta para o catálogo
    └─────(ONG recusa com motivo)──► Rejected   → o animal continua disponível
 ```
 
@@ -116,7 +127,7 @@ Todas as rotas começam em `/api`. Enums trafegam como texto e os erros seguem o
 | Catálogo público | `GET public/animals?species` · `GET public/animals/{id}` | qualquer pessoa |
 | Animais | `GET animals?search&species&status&page&pageSize` · `GET animals/{id}` · `POST animals` · `PUT animals/{id}` · `POST animals/{id}/photo` (multipart `file`, JPG/PNG até 5 MB) | equipe (Admin e SuperAdmin) |
 | Adoções | `POST adoptions` · `GET adoptions/mine` | adotante |
-| | `GET adoptions?status&page&pageSize` · `POST adoptions/{id}/approve` · `POST adoptions/{id}/reject` | equipe |
+| | `GET adoptions?status&page&pageSize` · `POST adoptions/{id}/approve` · `POST adoptions/{id}/reject` · `POST adoptions/{id}/undo-approval` | equipe |
 | | `GET adoptions/{id}` | equipe ou o adotante dono |
 | Painel | `GET dashboard` | equipe |
 | Equipe | `GET users?search&page&pageSize` · `PUT users/{id}/role` (`{ "role": "Admin" }` ou `"Adopter"`) | SuperAdmin |
